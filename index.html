@@ -599,6 +599,10 @@ body[data-n] .end h2#sparkText{color:var(--ink);font-size:min(3.43vw,5.87svh);wi
 @media(max-aspect-ratio:1/1){body[data-n] .end h2#sparkText{top:78.5%;left:var(--edge);text-align:left;width:90%;font-size:min(7.25vw,4svh)}}
 @media(max-aspect-ratio:1/1){.agents.active .copy{transition:visibility .1s}}
 body[data-n] .end h2#sparkText{font-weight:400!important;font-variation-settings:"wght" 400}@media(min-aspect-ratio:1/1){[data-n="2"] #links{mask-image:linear-gradient(90deg,#0002 0%,#0001 51%,black 57%)}}
+html,body{overscroll-behavior-y:contain}main{height:max(100vh,360px);height:max(100svh,360px)}
+@media(max-aspect-ratio:1/1){main{height:max(100vh,640px);height:max(100svh,640px)}}
+.simple-chain #links{display:none}.simple-chain main:before{content:'';position:absolute;z-index:1;pointer-events:none;left:-5%;width:110%;height:44px;top:76%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='44'%3E%3Cg fill='none' stroke='%23185059' stroke-width='5'%3E%3Ccircle cx='22' cy='22' r='18'/%3E%3Crect x='38' y='16' width='36' height='12' rx='6'/%3E%3Crect x='69' y='16' width='36' height='12' rx='6'/%3E%3C/g%3E%3Cg fill='none' stroke='%23e3ffff' stroke-width='2'%3E%3Ccircle cx='22' cy='22' r='18'/%3E%3Crect x='38' y='16' width='36' height='12' rx='6'/%3E%3Crect x='69' y='16' width='36' height='12' rx='6'/%3E%3C/g%3E%3C/svg%3E") repeat-x;transform:rotate(-4deg)}
+@media(orientation:portrait){.simple-chain main:before{top:39%}}
 </style><script type="text/plain" id="font-license">Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -722,12 +726,12 @@ const team=[
 let page=0,job=0,selected=0,done=new Set(),paused=matchMedia('(prefers-reduced-motion: reduce)').matches,t=0,last=0,mx=0,my=0,px=0,py=0,w,h,phone,transition=1,from,points,goal
 const names=['Елена','Старт','Проекты','Команда','Агенты','Финал']
 names.forEach((s,i)=>$('nav').insertAdjacentHTML('beforeend','<button data-go="'+i+'">'+s+'</button>'))
-function animate(el,frames,duration=700,delay=0){if(!paused)return el.animate(frames,{duration,delay,fill:'backwards',easing:'cubic-bezier(.2,.82,.22,1)'})}
+function animate(el,frames,duration=700,delay=0){if(!paused&&el&&el.animate)return el.animate(frames,{duration,delay,fill:'backwards',easing:'cubic-bezier(.2,.82,.22,1)'})}
 function tidy(){
-let re=/(?<![а-яёa-z])((?:а|в|во|к|ко|с|со|у|о|об|от|отo|до|за|по|под|на|для|при|из|над|без|как|и|но|не|ни|или|что|я|он|вы|мы|она|они|это|их|её|его|им|ему|еще|ещё|мне|меня|мой|моя|моё|мои|всё|вас|вам|ими|этого|теперь|один|где|мной|либо)) +(?=\S)/giu
+let re=/(^|[^а-яёa-z])((?:а|в|во|к|ко|с|со|у|о|об|от|отo|до|за|по|под|на|для|при|из|над|без|как|и|но|не|ни|или|что|я|он|вы|мы|она|они|это|их|её|его|им|ему|еще|ещё|мне|меня|мой|моя|моё|мои|всё|вас|вам|ими|этого|теперь|один|где|мной|либо)) +(?=\S)/giu
 for(let el of all('p, h2, h1, .preview strong, .robot strong, #rows b, .courseName, .cta, .preview article')){
 let it=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
-while(it.nextNode()){let node=it.currentNode,txt=node.data.replace(re,'$1\u00a0');if(txt!==node.data)node.data=txt}
+while(it.nextNode()){let node=it.currentNode,txt=node.data.replace(re,'$1$2\u00a0');if(txt!==node.data)node.data=txt}
 }
 }
 function resize(){w=main.clientWidth;h=main.clientHeight}
@@ -735,7 +739,9 @@ for(let j=1;j<=14;j++){
 let rim=document.createElement('i');rim.className='rim'
 rim.style.setProperty('--depth',-j*.76+'px');rim.style.setProperty('--shade',j<3?'#ebf2f4':j>12?'#475962':'#839296')
 tablet.prepend(rim)}
-function tick(now){
+let chainFailed=false,airFailed=false,poseFailed=false
+function tick(now,backup=false){
+if(!backup&&window.requestAnimationFrame)requestAnimationFrame(tick)
 let dt=Math.min(.04,(now-last)/1000);last=now
 if(!paused){t+=dt;px+=(mx-px)*.055;py+=(my-py)*.055}
 
@@ -744,7 +750,12 @@ if(page>=1&&page<=4){
 tablet.style.transform='translateY('+a*4+'px) rotateY('+((page===1?14:-10)+px*5+a*2.7)+'deg) rotateX('+(5+py*5+b*2.4)+'deg)'
 tablet.style.setProperty('--shine',(38+px*29+a*14)+'%')
 tablet.style.setProperty('--glint',(124+px*8+a*8)+'deg')}
-chainFrame(now);fly(now);backstage(now);if(page===5)pose(now);requestAnimationFrame(tick)}
+
+if(flight.length)try{fly(now)}catch(e){let out=flight[0]&&flight[0].out;land();if(out)go(4,true)}
+if(!chainFailed)try{chainFrame(now)}catch(e){chainFailed=true;console.warn(e);D.classList.add('simple-chain')}
+if(!airFailed)try{backstage(now)}catch(e){airFailed=true;console.warn(e)}
+if(page===5&&!poseFailed)try{pose(now)}catch(e){poseFailed=true;reveal(6)}
+}
 function select(i){
 selected=i
 all('#rows button').forEach((el,j)=>{el.classList.toggle('on',i===j);el.setAttribute('aria-expanded',i===j);el.querySelector('i').textContent=i===j?'−':'+';el.querySelector('p').hidden=i!==j})
@@ -793,6 +804,9 @@ function launch(){
  flight=[f]
  positionPilot(f,f.x,f.y,f.size,0)
  D.classList.add('flying')
+ // Navigation is independent of requestAnimationFrame and GPU rendering.
+ setTimeout(()=>{if(flight[0]===f&&f.out&&page===3){land();go(4,true)}},950)
+ setTimeout(()=>{if(flight[0]===f)land()},2900)
 }
 function fly(now){
  if(!flight.length)return
@@ -830,13 +844,13 @@ function fly(now){
 function go(n,carry=false){
  if(n<0||n>5)return
  if(!carry){
-   if(flight[0]?.out&&n===4)return
+   if(flight[0]&&flight[0].out&&n===4){land();go(4,true);return}
    land()
    if(page===3&&n===4&&!paused){launch();return}
  }
  let old=page;page=n;if(old===3&&n===4)job=0
 D.dataset.n=[0,1,2,5,3,4][n]
-$('.release')?.remove()
+if($('.release'))$('.release').remove()
 all('section').forEach((s,i)=>{s.inert=n!==i;s.classList.toggle('active',n===i)})
 all('nav button').forEach((b,i)=>b.classList.toggle('on',i===n))
 $('#device').inert=n!==1
@@ -858,9 +872,21 @@ $('#pause').onclick=()=>{paused=!paused;pause();if(page===5&&!paused&&waveStart>
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='Enter'&&document.activeElement===D)go((page+1)%6);if(e.key==='ArrowLeft'||e.key==='ArrowUp')go(page-1)})
 addEventListener('pointermove',e=>{mx=e.clientX/w*2-1;my=1-e.clientY/h*2})
 let wheel=0,first
-addEventListener('wheel',e=>{let m=performance.now();if(e.ctrlKey||Math.abs(e.deltaY)<9||h>innerHeight+2)return;if(m-wheel>580)go(page+Math.sign(e.deltaY));wheel=m},{passive:true})
-addEventListener('touchstart',e=>first=e.touches[0],{passive:true})
-addEventListener('touchend',e=>{if(!first)return;let dx=first.clientX-e.changedTouches[0].clientX,dy=first.clientY-e.changedTouches[0].clientY;first=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy))go(page+Math.sign(dx));else if(h<=innerHeight+2&&Math.abs(dy)>58)go(page+Math.sign(dy))},{passive:true})
+addEventListener('wheel',e=>{let m=performance.now();if(e.ctrlKey||Math.abs(e.deltaY)<9||(e.deltaY>0?scrollRange()-scrollY:scrollY)>12)return;if(m-wheel>580)go(page+Math.sign(e.deltaY));wheel=m},{passive:true})
+function scrollRange(){return Math.max(0,document.documentElement.scrollHeight-innerHeight)}
+addEventListener('touchstart',e=>{
+ const a=e.touches[0],top=Math.max(0,window.scrollY||0)
+ first=e.touches.length===1?{x:a.clientX,y:a.clientY,top,bottom:scrollRange()-top}:null
+},{passive:true})
+addEventListener('touchcancel',()=>{first=null},{passive:true})
+addEventListener('touchend',e=>{
+ const start=first;first=null
+ if(!start||!e.changedTouches.length||e.touches.length)return
+ const a=e.changedTouches[0],dx=start.x-a.clientX,dy=start.y-a.clientY
+ if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)){go(page+Math.sign(dx));return}
+ if(Math.abs(dy)<45||Math.abs(dx)>Math.abs(dy))return
+ if((dy>0?start.bottom:start.top)<=12||scrollRange()<48)go(page+Math.sign(dy))
+},{passive:true})
 const views=[
 '<article><aside><b>Время посещения</b><div class="slots">'+['09:00','10:00','11:00','13:00','14:00','15:00'].map(x=>'<b>'+x+'</b>').join('')+'</div></aside><label>✓ Запись на 14:00</label></article>',
 '<article class="register">'+[['03','Регистрация','Новое'],['02','Рассмотрение','В работе'],['01','Проверка','Завершено']].map(([n,title,state])=>'<aside><b>№ '+n+' · '+title+'</b><u>'+state+'</u></aside>').join('')+'</article>',
@@ -914,7 +940,7 @@ let motion,motionFrom,motionTo;function chainFrame(now){
  let pts=[],len=0
  function add(x,y){
    x*=w;y*=h
-   if(pts.length){const a=pts.at(-1);len+=Math.hypot(x-a[0],y-a[1])}
+   if(pts.length){const a=pts[pts.length-1];len+=Math.hypot(x-a[0],y-a[1])}
    pts.push([x,y,len])
  }
 
@@ -1061,7 +1087,7 @@ function ghost(x,y,r,spin,type,index){
 air.save();air.translate(x,y);air.rotate(spin);air.scale(r*(.8+.15*Math.sin(t*.43+index)),r)
 air.drawImage(faces[type],-180,-185)
 air.fillStyle='#153645'
-for(let j of [0,1]){air.save();air.rotate(index*1.52+(j?1.7+t*.42:t*.036));air.beginPath();air.roundRect(-4,-(j?89:57),8,j?99:67,4);air.fill();air.restore()}
+for(let j of [0,1]){air.save();air.rotate(index*1.52+(j?1.7+t*.42:t*.036));air.beginPath();if(air.roundRect)air.roundRect(-4,-(j?89:57),8,j?99:67,4);else air.rect(-4,-(j?89:57),8,j?99:67);air.fill();air.restore()}
 air.beginPath();air.arc(0,0,9,0,7);air.fill();air.restore()
 }
 let layout=w>h?[[.07,.10,.19],[.48,.81,.145],[.947,.49,.25]]:[[.87,.21,.21],[.09,.53,.17],[.78,.91,.20]]
@@ -1084,6 +1110,6 @@ air.globalAlpha=1
 }
 
 
-resize();addEventListener('resize',resize);document.fonts.ready.then(resize);pause();go(0);requestAnimationFrame(tick)
+resize();addEventListener('resize',resize);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resize);pause();go(0);tick(performance.now());setInterval(()=>{const now=performance.now();if(now-last>350&&!document.hidden)tick(now,true)},180)
 
 </script></body></html>
